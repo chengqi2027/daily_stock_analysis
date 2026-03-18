@@ -378,6 +378,68 @@ class ConversationMessage(Base):
     created_at = Column(DateTime, default=datetime.now, index=True)
 
 
+class DailyWorkLog(Base):
+    """Daily work log entry for tracking trades, notes, and observations."""
+
+    __tablename__ = 'daily_work_logs'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    log_date = Column(Date, nullable=False, index=True)
+    category = Column(String(32), nullable=False, default='note')  # note/trade/observation/plan
+    content = Column(Text, nullable=False)
+    stock_code = Column(String(10), index=True)
+    stock_name = Column(String(50))
+    tags = Column(String(255))  # comma-separated tags
+    created_at = Column(DateTime, default=datetime.now, index=True)
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+
+    __table_args__ = (
+        Index('ix_worklog_date_cat', 'log_date', 'category'),
+    )
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'id': self.id,
+            'log_date': self.log_date.isoformat() if self.log_date else None,
+            'category': self.category,
+            'content': self.content,
+            'stock_code': self.stock_code,
+            'stock_name': self.stock_name,
+            'tags': self.tags,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class DailyWorkflow(Base):
+    """Saved daily workflow template for automating routine tasks."""
+
+    __tablename__ = 'daily_workflows'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(100), nullable=False)
+    description = Column(Text)
+    stock_codes = Column(Text)  # JSON array of stock codes
+    include_market_review = Column(Boolean, default=True)
+    report_type = Column(String(16), default='detailed')
+    is_default = Column(Boolean, default=False, index=True)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'id': self.id,
+            'name': self.name,
+            'description': self.description,
+            'stock_codes': json.loads(self.stock_codes) if self.stock_codes else [],
+            'include_market_review': self.include_market_review,
+            'report_type': self.report_type,
+            'is_default': self.is_default,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
 class DatabaseManager:
     """
     数据库管理器 - 单例模式
